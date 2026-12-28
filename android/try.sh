@@ -17,7 +17,14 @@ shot() { adb exec-out screencap -p > "try/$1.png"; }
 open_app() { timeout 60 adb shell am start -W -n $APP/.MainActivity; sleep 50; }
 read -r W H < <(adb shell wm size | tail -1 | tr -d '\r' | sed 's/.*: //; s/x/ /')
 adb logcat -c; open_app; shot 1-start
-adb shell input tap $((W * 95 / 100)) $((H * 145 / 1000)); sleep 25; shot 2-called   # 닭 부르기
+# 닭 부르기. 에뮬레이터가 느려 누름이 빠질 수 있어 마릿수가 바뀔 때까지 세 번까지 누른다
+for n in 1 2 3; do
+  adb shell input tap $((W * 95 / 100)) $((H * 145 / 1000)); sleep 20; shot 2-called
+  python3 -c "
+import sys; from PIL import Image, ImageChops
+a, b = (Image.open(f'try/{n}.png').convert('L') for n in ('1-start', '2-called')); w, h = a.size; q = (int(w * .91), int(h * .03), w, int(h * .07))
+sys.exit(0 if ImageChops.difference(a.crop(q), b.crop(q)).point(lambda v: 255 * (v > 60)).getbbox() else 1)" && { echo "$n번째 누름에 불림"; break; }
+done
 adb shell am force-stop $APP; sleep 2; open_app; shot 3-reopened
 PID=$(adb shell pidof $APP); adb logcat -d > try/logcat.txt
 echo "── 권한 (비어 있어야 함)"; adb shell dumpsys package $APP | grep -iE "android.permission\."

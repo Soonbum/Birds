@@ -45,6 +45,9 @@ public class MainActivity extends Activity {
     s.setAllowFileAccess(false);
     s.setAllowContentAccess(false);
     s.setTextZoom(100);
+    // 버튼을 조금 길게 눌러도 글자 선택으로 바뀌지 않게 한다
+    web.setOnLongClickListener(v -> true);
+    web.setHapticFeedbackEnabled(false);
     web.setWebViewClient(new Local());
     setContentView(web);
     fullscreen();
