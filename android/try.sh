@@ -13,11 +13,11 @@ timeout 480 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null
 sleep 15; adb shell cmd connectivity airplane-mode enable; adb shell settings put system accelerometer_rotation 0; adb shell settings put secure immersive_mode_confirmations confirmed
 timeout 180 adb install -r out/birds.apk || exit 1
 # 화면의 글자를 읽어 온다. 3D가 느리게 도는 동안에는 여러 번 시도한다
-words() { for _ in 1 2 3 4 5 6; do timeout 40 adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; T=$(adb shell cat /sdcard/u.xml 2>/dev/null | grep -oE '(text|content-desc)="[^"]+"' | sed -E 's/^[^"]*"|"$//g' | tr '\n' '|'); [[ $T == *부르기* ]] && break; sleep 8; done; echo "$T"; }
-shot() { adb exec-out screencap -p > "try/$1.png"; echo "[$1] $(words)"; }
+T=''; words() { for _ in 1 2 3 4 5 6; do timeout 40 adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; T=$(adb shell cat /sdcard/u.xml 2>/dev/null | grep -oE '(text|content-desc)="[^"]+"' | sed -E 's/^[^"]*"|"$//g' | tr '\n' '|'); [[ $T == *부르기* ]] && break; sleep 8; done; }
+shot() { adb exec-out screencap -p > "try/$1.png"; words; echo "[$1] $T"; }
 adb logcat -c; timeout 60 adb shell am start -W -n $APP/.MainActivity; sleep 50; shot 1-start; A=$T
 B=$(adb shell cat /sdcard/u.xml | grep -oE 'text="[^"]*부르기"[^>]*class="android.widget.Button"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '\[[0-9,]+\]\[[0-9,]+\]' | head -1 | tr -c '0-9\n' ' '); echo "버튼 $B"; set -- $B
-[ $# = 4 ] && adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 25; shot 2-called; C=$T
+[ $# = 4 ] || { read -r W H < <(adb shell wm size | tail -1 | tr -d '\r' | sed 's/.*: //; s/x/ /'); set -- $((W * 90 / 100)) $((H * 12 / 100)) $((W * 98 / 100)) $((H * 17 / 100)); }; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 25; shot 2-called; C=$T
 adb shell am force-stop $APP; sleep 2; timeout 60 adb shell am start -W -n $APP/.MainActivity; sleep 50; shot 3-reopened; D=$T
 adb logcat -d > try/logcat.txt; echo "── 앱 기록"; grep -aE "chromium|AndroidRuntime" try/logcat.txt | tail -25
 echo "── 권한"; adb shell dumpsys package $APP | grep -iE "permission\.|versionCode"
