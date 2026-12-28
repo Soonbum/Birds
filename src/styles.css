@@ -15,6 +15,9 @@ main { position: relative; overflow: hidden; }
 h1 { position: absolute; left: 28px; top: 24px; font-size: 32px; pointer-events: none; }
 .mute { position: absolute; right: 20px; top: 18px; width: 44px; height: 44px; border-radius: 50%; background: rgb(243 247 246 / .86); display: grid; place-items: center; }
 .mute svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; } .mute .f { fill: currentColor; stroke: none; }
+.on-forest h1 { color: #fbfaf0; text-shadow: 0 1px 10px rgb(20 36 16 / .75), 0 0 3px rgb(20 36 16 / .6); }
+.maps { position: absolute; right: 74px; top: 18px; display: flex; gap: 2px; padding: 3px; height: 44px; border-radius: 12px; background: rgb(243 247 246 / .86); }
+.maps button { min-width: 56px; padding: 0 12px; border-radius: 9px; font: 400 17px 'Jua', sans-serif; } .maps button[aria-pressed=true] { background: var(--ink); color: #fff; }
 .glerr { position: absolute; inset: 0; display: grid; place-items: center; padding: 40px; text-align: center; }
 .keys { position: absolute; left: 28px; top: 74px; }
 .keys button { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -62,7 +65,7 @@ h1 { position: absolute; left: 28px; top: 24px; font-size: 32px; pointer-events:
 @media (max-width: 860px) {
   .app { display: block; } main { position: absolute; inset: 0; }
   h1 { left: 16px; top: calc(14px + env(safe-area-inset-top)); font-size: 23px; }
-  .mute { right: 10px; top: calc(6px + env(safe-area-inset-top)); }
+  .mute { right: 10px; top: calc(6px + env(safe-area-inset-top)); } .maps { right: 62px; top: calc(6px + env(safe-area-inset-top)); }
   .card { left: 10px; right: 10px; bottom: auto; top: calc(54px + env(safe-area-inset-top)); width: auto; max-width: 460px; padding: 11px 13px 12px; background: rgb(243 247 246 / .94); }
   .card h2 { font-size: 21px; } .note { display: none; } .meter { margin: 8px 0 4px; } .meter i { height: 7px; } .acts { margin-top: 8px; } .acts button { min-height: 44px; }
   .hint { left: 10px; bottom: auto; top: calc(54px + env(safe-area-inset-top)); font-size: 14px; }
@@ -70,8 +73,8 @@ h1 { position: absolute; left: 28px; top: 24px; font-size: 32px; pointer-events:
   .dock { position: absolute; left: 0; right: 0; bottom: 0; }
   .caller { height: auto; overflow: visible; border-radius: 16px 16px 0 0; padding: 9px 12px calc(10px + env(safe-area-inset-bottom)); }
   .caller header { position: absolute; right: 12px; top: -38px; padding: 4px 11px; border-radius: 8px; background: rgb(243 247 246 / .9); } .caller h2 { display: none; } .count { font-size: 14px; } .count b { font-size: 16px; }
-  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-  .tabs button { min-height: 44px; border-radius: 9px; font: 400 17px 'Jua', sans-serif; } .tabs button[aria-pressed=true] { background: var(--ink); color: #fff; }
+  .tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
+  .tabs button { min-height: 44px; padding: 0; border-radius: 9px; font: 400 16px 'Jua', sans-serif; } .tabs button[aria-pressed=true] { background: var(--ink); color: #fff; }
   .row { display: none; } .row.now { display: grid; grid-template-columns: 60px 1fr auto; grid-template-areas: 'pic kind call'; border: 0; padding: 7px 0 0; column-gap: 9px; } .row h3 { display: none; }
   .kind { justify-self: stretch; align-self: center; margin: 0; min-height: 50px; justify-content: space-between; font-size: 16px; } .call { min-height: 50px; min-width: 84px; }
   .scrim { display: block; position: fixed; inset: 0; background: rgb(22 50 60 / .42); z-index: 3; }

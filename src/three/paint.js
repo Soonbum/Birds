@@ -18,6 +18,7 @@ export function painter(look, F) {
       q = mix(kidA, kidB, Math.max(back * (1 - spot), cap, eye, neck * ss(0.0, -0.5, F.nz)) * 0.9);
     } else if (kid[0] === 'cap') q = mix(kidA, kidB, Math.max(hd * ss(0.45, 0.6, hy) * ss(0.7, 0.4, Math.abs(hz)), (1 - hd) * ss(-0.1, -0.6, nv)));
     else if (kid[0] === 'emperor') { q = mix(kidA, kidB, hd); q = mix(q, C('#f3f2ee'), hd * ss(0.86, 0.74, Math.hypot(hy + 0.12, hz - 0.35)) * ss(0.25, 0.4, ax + (hy < -0.4 ? 0.3 : 0))); }
+    else if (kid[0] === 'fledge') { q = mix(kidA, kidB, Math.max(ss(0.1, 0.6, nv) * (1 - hd) * (vnoise(F.px * 30 + 40, u * 14 + 40) > 0.5 ? 1 : 0.45), hd * ss(0.35, 0.6, hy) * 0.7)); q = mix(q, [226, 214, 194], Math.max(ss(-0.1, -0.7, nv), hd * ss(0.1, -0.2, hy) * 0.6) * 0.7); }
     else { q = mix(kidA, [255, 250, 232], ss(-0.1, -0.7, nv) * 0.35); if (look.kind === 'penguin') q = mix(kidA, [205, 200, 194], ss(0.2, 0.8, F.nz) * 0.45); if (kid[2]) q = mix(q, kidB, ss(0.2, 0.7, nv) * 0.6); }
     return q;
   };
@@ -64,13 +65,13 @@ export function painter(look, F) {
     if (k === 'penguin') { const o = penguin(p, n, h, W); if (teen) { const q = mix(o.c, hd > 0.5 ? C('#5d646c') : o.c, 0.45); const t = vnoise(p[0] * 9 + 40, p[1] * 7) > 0.68 && p[1] < H[1] * 0.75; return { ...o, c: t ? kidA : q, tuft: t }; } return o; }
     let q = C(c.b), zone = 'b';
     const put = (key, m) => { if (!c[key] || m <= 0) return; q = mix(q, C(c[key]), clamp(m)); if (m > 0.5) zone = key; };
-    put('back', bd * ss(0.2, 0.5, nv)); put('br', bd * ss(0.13, 0.22, U) * ss(0.65, 0.4, nv) + (W.breast ?? 0) * 0.0); put('be', bd * ss(-0.35, -0.7, nv) * ss(0.24, 0.12, U)); put('fl', bd * ss(0.45, 0.25, nv) * ss(-0.85, -0.6, nv) * ss(0.18, 0.1, U) * ss(-0.5, -0.4, U));
+    put('back', bd * ss(0.2, 0.5, nv)); put('br', bd * ss(0.13, 0.22, U) * ss(0.65, 0.4, nv) + (W.breast ?? 0) * 0.0); put('be', bd * ss(-0.35, -0.7, nv) * ss(0.24, 0.12, U)); put('fl', bd * ss(0.45, 0.25, nv) * ss(-0.85, -0.6, nv) * ss(0.18, 0.1, U) * ss(-0.5, -0.4, U) * (k === 'sparrow' ? 1 - (W.thigh ?? 0) : 1));
     put('ru', bd * ss(-0.32, -0.42, U) * ss(-0.1, 0.2, nv)); put('ve', bd * ss(-0.24, -0.36, U) * ss(0.1, -0.15, nv));
     const nt = clamp((p[1] - N0[1]) / Math.max(0.05, H[1] - N0[1])), nm = Math.max(nk, hd) * ss(0.02, 0.2, nt + (k === 'chicken' ? 0.12 : 0) + n[2] * -0.05);
     put('ne', nm); put('hi', nm * ss(0.1, -0.35, n[2])); put('fore', nm * ss(0.0, 0.45, n[2]));
     if (c.ri) put('ri', nk * ss(0.13, 0.08, Math.abs(nt - (look.sub === 'redbreast' ? 0 : 0.42))));
     if (look.band) q = mix(q, C(c.br), bd * ss(0.04, 0.1, U) * ss(0.36, 0.3, U));
-    const H1 = Math.max(hd, nk * ss(0.62, 0.8, nt)); put('he', H1);
+    const H1 = k === 'sparrow' ? ss(1.5, 1.28, Math.hypot(hx, hy, hz)) * ss(-1.05, -0.85, hy) : Math.max(hd, nk * ss(0.62, 0.8, nt)); put('he', H1);
     if (H1 > 0.05) {
       put('na', H1 * ss(-0.3, -0.5, hz)); put('cap', H1 * ss(0.42, 0.58, hy + (hz < 0 ? 0.12 : 0))); put('th', H1 * ss(-0.42, -0.62, hy) * ss(-0.35, 0, hz));
       put('ch', H1 * ss(0.62, 0.48, Math.hypot((hy + 0.28) * 1.1, (hz + 0.08) * 0.9)) * ss(0.42, 0.58, ax)); put('fa', H1 * ss(0.5, 0.66, hz));
@@ -82,6 +83,10 @@ export function painter(look, F) {
       if (look.facespot) q = mix(q, C(look.facespot), H1 * ss(0.27, 0.2, Math.hypot(hy + 0.1, hz - 0.62)) * ss(0.3, 0.42, ax));
       if (look.eyepatch) q = mix(q, C(look.eyepatch), H1 * ss(0.42, 0.33, Math.hypot(hy - 0.16, hz - 0.28)) * ss(0.4, 0.5, ax));
     }
+    if (look.bib) q = mix(q, C(look.bib), ss(0.44, 0.34, ax * (look.bigbib ? 0.6 : 1) + ss(-0.9, -0.4, hy) * 0.08) * ss(look.bigbib ? -2.5 : -1.35, look.bigbib ? -2.2 : -1.15, hy) * ss(-0.12, -0.28, hy) * ss(0.0, 0.3, n[2]));
+    if (look.ear) q = mix(q, C(look.ear), H1 * ss(0.3, 0.22, Math.hypot(hy + 0.4, hz + 0.02)) * ss(0.45, 0.6, ax));
+    if (look.crownlines) { const l = C(look.crownlines); q = mix(q, l, H1 * Math.max(ss(0.17, 0.1, Math.abs(ax - 0.42)) * ss(0.5, 0.65, hy), ss(0.1, 0.06, Math.abs(hy - 0.1)) * ss(0.2, 0.05, hz) * ss(0.5, 0.6, ax))); }
+    if (look.lore) q = mix(q, C(look.lore), H1 * ss(0.24, 0.15, Math.hypot(hy - 0.32, hz - 0.68)) * ss(0.2, 0.32, ax));
     if (look.sidestripe) q = mix(q, C('#f3f1ea'), nk * ss(0.25, 0.12, Math.abs(n[2])) * ss(0.1, 0.3, nt));
     if (look.whiteline) { const w = C('#f3f1ea'); q = mix(q, w, Math.max(nk * ss(0.13, 0.07, Math.abs(n[2] - 0.05)), H1 * ss(0.12, 0.07, Math.abs(Math.hypot((hy + 0.28) * 1.1, (hz + 0.08) * 0.9) - 0.62)) * ss(0.4, 0.5, ax), bd * ss(0.035, 0.02, Math.abs(U - 0.14)))); }
     if (look.bellybars) q = mix(q, C('#2b2724'), bd * ss(-0.35, -0.6, nv) * (vnoise(U * 24 + 40, p[0] * 6 + 20) > 0.6 ? 0.9 : 0));

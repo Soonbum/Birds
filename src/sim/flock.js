@@ -27,5 +27,5 @@ export const save = (list) => JSON.stringify(list.map((b) => [b.breed, b.stage, 
 export function restore(text, known) {
   try { const a = JSON.parse(text); if (!Array.isArray(a)) return null; return a.filter((r) => Array.isArray(r) && known[r[0]] && NEED[r[1]]).slice(0, MAX).map(([k, s, n]) => make(k, s, { n: Number.isInteger(n) ? Math.min(Math.max(0, n), NEED[s] - 1) : 0 })); } catch { return null; }
 }
-// 몸집이 크면 독수리, 작으면 갈매기가 데려간다
-export const hunter = (cm, stage) => (stage === 'adult' && cm >= 44 ? 'eagle' : stage === 'teen' && cm >= 75 ? 'eagle' : 'gull');
+// 섬에서는 몸집이 크면 독수리, 작으면 갈매기가, 숲에서는 늘 독수리가 데려간다
+export const hunter = (cm, stage, map = 'island') => (map === 'forest' || (stage === 'adult' && cm >= 44) ? 'eagle' : stage === 'teen' && cm >= 75 ? 'eagle' : 'gull');

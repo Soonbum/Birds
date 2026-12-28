@@ -8,6 +8,7 @@ const S = {
   goose: { L: 1.34, R: 0.29, tilt: 0.24, leg: 0.27, hr: 0.112, neck: 0.8, n0: 0.165, n1: 0.074, n2: 0.066, lean: [0.42, -0.06], tail: 1, bill: 1, wing: [0.24, 0.08, -0.7, 0.08, 0.17], base: 0.86, ref: 85 },
   penguin: { L: 1.16, R: 0.265, tilt: 1.36, leg: 0.05, hr: 0.128, neck: 0.2, n0: 0.2, n1: 0.145, n2: 0.13, lean: [0.12, 0], tail: 1, bill: 1, base: 0.92, ref: 72 },
   pigeon: { L: 0.95, R: 0.255, tilt: 0.42, leg: 0.16, hr: 0.105, neck: 0.27, n0: 0.19, n1: 0.115, n2: 0.095, lean: [0.3, 0.08], tail: 1, bill: 1, wing: [0.24, 0.05, -0.78, 0.02, 0.145], base: 0.62, ref: 33 },
+  sparrow: { L: 0.86, R: 0.25, tilt: 0.42, leg: 0.17, hr: 0.142, neck: 0.15, n0: 0.18, n1: 0.145, n2: 0.13, lean: [0.42, 0.15], tail: 1, bill: 1, wing: [0.24, 0.05, -0.6, 0.0, 0.145], base: 0.46, ref: 14.5 },
   eagle: { L: 1.05, R: 0.24, tilt: 0.02, leg: 0.12, hr: 0.115, neck: 0.2, n0: 0.18, n1: 0.13, n2: 0.115, lean: [1.25, 1.15], tail: 1.6, bill: 1, base: 1.35, ref: 95 },
   gull: { L: 1.05, R: 0.22, tilt: 0.02, leg: 0.1, hr: 0.11, neck: 0.17, n0: 0.16, n1: 0.12, n2: 0.105, lean: [1.25, 1.15], tail: 1.1, bill: 1, base: 1.0, ref: 62 },
 };
@@ -17,6 +18,7 @@ const CHICK = {
   goose: { L: 0.72, R: 0.225, tilt: 0.42, leg: 0.17, hr: 0.14, neck: 0.27, n0: 0.16, n1: 0.11, n2: 0.105, lean: [0.3, 0] },
   penguin: { L: 0.74, R: 0.25, tilt: 1.36, leg: 0.04, hr: 0.155, neck: 0.12, n0: 0.2, n1: 0.17, n2: 0.15, lean: [0.1, 0] },
   pigeon: { L: 0.66, R: 0.21, tilt: 0.36, leg: 0.1, hr: 0.135, neck: 0.18, n0: 0.15, n1: 0.11, n2: 0.105, lean: [0.35, 0.1] },
+  sparrow: { L: 0.62, R: 0.225, tilt: 0.42, leg: 0.12, hr: 0.16, neck: 0.1, n0: 0.17, n1: 0.15, n2: 0.14, lean: [0.35, 0.1] },
 };
 
 export function measure(look, stage) {
@@ -29,7 +31,7 @@ export function measure(look, stage) {
   const c = CHICK[k], t = stage === 'chick' ? 1 : 0.36, o = { ...a };
   for (const n of ['L', 'R', 'tilt', 'leg', 'hr', 'neck', 'n0', 'n1', 'n2']) o[n] = lerp(a[n], c[n], t);
   o.lean = a.lean.map((v, i) => lerp(v, c.lean[i], t)); o.breast = 1; o.tail = a.tail * (stage === 'chick' ? 0.2 : 0.5); o.bill = stage === 'chick' ? 0.62 : lerp(a.bill, 0.8, 0.5);
-  o.size = stage === 'chick' ? 0.56 : 0.76; o.scale = Math.max(stage === 'chick' ? 0.3 : 0.42, a.scale * o.size);
+  o.size = stage === 'chick' ? 0.56 : 0.76; o.scale = Math.max(Math.min(stage === 'chick' ? 0.3 : 0.42, a.scale * (stage === 'chick' ? 0.66 : 0.85)), a.scale * o.size);
   return o;
 }
 

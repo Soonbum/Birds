@@ -23,7 +23,7 @@ const halfG = [0, 1].map((top) => grid(40, 10, (u, v) => { const z = 0.52 + 0.06
 
 export class Egg {
   constructor(look, scale) {
-    this.size = Math.max(0.19, 0.25 * scale); this.look = look; this.key = `${look.id}|egg`; this.root = new THREE.Group(); this.t = 0; this.wob = 0; this.F = { scale: this.size, top: 1, L: 0.9, R: 0.4 };
+    this.size = Math.max(0.19 * Math.min(1, scale / 0.6), 0.25 * scale); this.look = look; this.key = `${look.id}|egg`; this.root = new THREE.Group(); this.t = 0; this.wob = 0; this.F = { scale: this.size, top: 1, L: 0.9, R: 0.4 };
     this.mat = new THREE.MeshStandardMaterial({ color: look.egg, roughness: 0.55, map: cracks(0) }); this.egg = new THREE.Mesh(eggGeo(), this.mat); this.egg.castShadow = this.egg.receiveShadow = true;
     this.nest = new THREE.Mesh(nest(), nestM); this.nest.receiveShadow = true; this.root.add(this.egg, this.nest); this.egg.position.y = 0.05; this.root.scale.setScalar(this.size);
   }

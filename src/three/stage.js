@@ -5,7 +5,7 @@ import { NEED, NEXT, hunter } from '../sim/flock.js';
 import { Bird, dropModels, hasModel, model } from './bird.js';
 import { Egg, Shell } from './egg.js';
 import { featherMaterial } from './feathers.js';
-import { Field, POND, ROAM, WATER, ground, pondAt } from './field.js';
+import { Field, MAPS, POND, ROAM, WATER, ground, pondAt } from './field.js';
 import { clamp, lerp, ss } from './util.js';
 import { measure } from './shape.js';
 
@@ -27,12 +27,12 @@ class Fluff {
 }
 
 export class Stage {
-  constructor(el, { onPick, onGone, sound }) {
-    Object.assign(this, { el, onPick, onGone, sound, actors: new Map(), want: [], hunts: [], shells: [], sel: null, t: 0, pad: { b: 0, t: 0 } });
+  constructor(el, { onPick, onGone, sound, map = 'island' }) {
+    Object.assign(this, { map, el, onPick, onGone, sound, actors: new Map(), want: [], hunts: [], shells: [], sel: null, t: 0, pad: { b: 0, t: 0 } });
     const mobile = (this.mobile = matchMedia('(pointer: coarse)').matches), r = (this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })); this.q = mobile ? 0.7 : 1;
     this.ratio = Math.min(devicePixelRatio, mobile ? 1.75 : 2); r.setPixelRatio(this.ratio); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.08; r.domElement.style.background = '#000'; el.appendChild(r.domElement);
-    const s = (this.scene = new THREE.Scene()); this.field = new Field(s, r, mobile);
-    s.add(new THREE.HemisphereLight('#dcecf5', '#6f7d44', 0.75)); const sun = new THREE.DirectionalLight('#fff0d8', 2.35); sun.position.set(6, 9, 7.5); sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1536 : 2560); Object.assign(sun.shadow.camera, { left: -8.5, right: 8.5, top: 8.5, bottom: -8.5, near: 1, far: 28 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.022; s.add(sun);
+    const s = (this.scene = new THREE.Scene()); this.field = new Field(s, r, mobile, map);
+    this.hemi = new THREE.HemisphereLight('#ffffff', '#ffffff', 1); s.add(this.hemi); const sun = (this.sun = new THREE.DirectionalLight('#ffffff', 1)); sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1536 : 2560); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.022; s.add(sun); this.light();
     this.cam = new THREE.PerspectiveCamera(32, 1, 0.1, 400); const c = (this.ctl = new OrbitControls(this.cam, r.domElement)); c.enableDamping = true; c.minPolarAngle = 0.35; c.maxPolarAngle = 1.5; c.rotateSpeed = 0.75; c.minDistance = 2.2; c.maxDistance = 23; c.screenSpacePanning = false; c.addEventListener('start', () => { this.focus = null; this.home = 0; });
     this.fluff = new Fluff(s);
     // 고른 새 발밑의 고리. 누른 만큼 채워진다
@@ -40,6 +40,15 @@ export class Stage {
     let down = null; const dom = r.domElement; dom.addEventListener('pointerdown', (e) => { down = e.isPrimary ? [e.clientX, e.clientY] : null; }); dom.addEventListener('pointerup', (e) => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 9) return; down = null; const b = dom.getBoundingClientRect(), id = this.pick(e.clientX - b.left, e.clientY - b.top); this.onPick(id); });
     dom.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || e.buttons) return; const b = dom.getBoundingClientRect(); dom.style.cursor = this.pick(e.clientX - b.left, e.clientY - b.top) ? 'pointer' : 'grab'; });
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(el); this.resize(true); r.setAnimationLoop(() => this.frame());
+  }
+
+  // ── 맵 ──
+  light() { const m = MAPS[this.map], { sun, hemi } = this, q = m.sun.r, c = sun.shadow.camera; hemi.color.set(m.hemi[0]); hemi.groundColor.set(m.hemi[1]); hemi.intensity = m.hemi[2]; sun.color.set(m.sun.c); sun.intensity = m.sun.i; sun.position.set(...m.sun.p); Object.assign(c, { left: -q, right: q, top: q, bottom: -q, near: 1, far: m.sun.far }); c.updateProjectionMatrix(); }
+  setMap(id) {
+    if (id === this.map || !MAPS[id]) return; this.field.dispose(); this.map = id; this.field = new Field(this.scene, this.renderer, this.mobile, id); this.light();
+    // 살던 새와 알은 그대로 옮겨 오고, 물에 빠질 자리면 물가로 내보낸다
+    for (const a of this.actors.values()) { if (a.taken) continue; if (a.data.stage === 'egg' || !SWIM.has(a.body.F.k)) this.dry(a, 1.25); a.gy = undefined; a.swim = 0; a.mode = 'idle'; a.left = rnd(0.3, 2); this.put(a); }
+    for (const x of this.shells) x.dispose(); this.shells = []; this.reset();
   }
 
   // ── 목록과 화면 맞추기 ──
@@ -58,7 +67,7 @@ export class Stage {
     body.crack?.(b.n); this.scene.add(body.root); this.actors.set(b.id, a); if (body.root) this.put(a); if (this.actors.size % 8 === 0) this.tidy(); return true;
   }
   tidy() { dropModels(new Set([...this.want.flatMap((b) => ['chick', 'teen', 'adult'].map((s) => `${b.breed}|${s}|${this.q}`)), `eagle|adult|${this.q}`, `gull|adult|${this.q}`])); }
-  place(a) { let best = -1; for (let i = 0; i < 24; i++) { const g = rnd(0, 6.28), r = 3 * Math.sqrt(Math.random()), x = Math.cos(g) * r * 1.15 - 0.9, z = Math.sin(g) * r + 1.1; if (pondAt(x, z) < 1.25) continue; let d = 9; for (const o of this.actors.values()) d = Math.min(d, Math.hypot(o.x - x, o.z - z)); if (d > best) { best = d; a.x = x; a.z = z; } if (d > 1.7) break; } a.yaw = Math.atan2(this.cam.position.x - a.x, this.cam.position.z - a.z) + rnd(-1.1, 1.1); }
+  place(a) { let best = -1; for (let i = 0; i < 24; i++) { const g = rnd(0, 6.28), r = 3 * Math.sqrt(Math.random()), x = Math.cos(g) * r * 1.15 + MAPS[this.map].spawn, z = Math.sin(g) * r + 1.1; if (pondAt(x, z) < 1.25) continue; let d = 9; for (const o of this.actors.values()) d = Math.min(d, Math.hypot(o.x - x, o.z - z)); if (d > best) { best = d; a.x = x; a.z = z; } if (d > 1.7) break; } a.yaw = Math.atan2(this.cam.position.x - a.x, this.cam.position.z - a.z) + rnd(-1.1, 1.1); }
   dry(a, k) { for (let i = 0; i < 40 && pondAt(a.x, a.z) < k; i++) { const dx = a.x - POND.x, dz = a.z - POND.z, l = Math.hypot(dx, dz) || 1; a.x += (dx / l || 1) * 0.12; a.z += (dz / l) * 0.12; } const r = Math.hypot(a.x, a.z); if (r > ROAM + 0.6) { a.x *= (ROAM + 0.6) / r; a.z *= (ROAM + 0.6) / r; } }
   evolve(a, b) {
     const old = a.body, k = BY_ID[b.breed], h0 = old.F.top * old.F.scale, p = old.root.position.clone(); if (a.data.stage === 'egg') { const s = new Shell(k, old.size, p); this.scene.add(s.root); this.shells.push(s); }
@@ -80,8 +89,8 @@ export class Stage {
 
   // ── 낚아채기 ──
   snatch(id) {
-    const a = this.actors.get(id); if (!a || a.taken) return false; const look = BY_ID[a.data.breed], kind = hunter(look.cm, a.data.stage), hawk = new Bird(PREDATORS[kind], 'adult', this.q); a.taken = true; a.attn = 0; this.back();
-    const R = new THREE.Vector3().subVectors(this.cam.position, this.ctl.target).setY(0).normalize(), side = new THREE.Vector3(R.z, 0, -R.x).multiplyScalar(Math.random() < 0.5 ? 1 : -1), s = a.body.root.scale.x, G = new THREE.Vector3(a.x, a.body.root.position.y + a.body.F.top * s * 0.9 + hawk.F.scale * 0.32, a.z), at = (x, y, z) => G.clone().addScaledVector(side, x).addScaledVector(R, z).setY(Math.max(1.2, G.y + y));
+    const a = this.actors.get(id); if (!a || a.taken) return false; const look = BY_ID[a.data.breed], kind = hunter(look.cm, a.data.stage, this.map), hawk = new Bird(PREDATORS[kind], 'adult', this.q); a.taken = true; a.attn = 0; this.back();
+    const R = new THREE.Vector3().subVectors(this.cam.position, this.ctl.target).setY(0).normalize(), side = new THREE.Vector3(R.z, 0, -R.x).multiplyScalar(Math.random() < 0.5 ? 1 : -1), s = a.body.root.scale.x, G = new THREE.Vector3(a.x, a.body.root.position.y + a.body.F.top * s * 0.9 + hawk.F.scale * 0.32, a.z), at = (x, y, z) => G.clone().addScaledVector(side, x * (this.map === 'forest' ? 0.75 : 1)).addScaledVector(R, z).setY(Math.max(1.2, G.y + y * (this.map === 'forest' && y > 2 ? 1.55 : 1)));
     const path = new THREE.CatmullRomCurve3([at(17, 9, -9), at(7.5, 3.6, -3.4), at(2.4, 0.75, -0.7), G, at(-2.6, 1.3, 0.5), at(-8.5, 4.8, -2), at(-21, 11, -14)], false, 'catmullrom', 0.5);
     this.scene.add(hawk.root); this.hunts.push({ hawk, a, path, t: 0, kind, hold: false }); this.sound?.(kind);
     for (const o of this.actors.values()) if (o !== a && !o.taken && o.data.stage !== 'egg') { const d = Math.hypot(o.x - a.x, o.z - a.z); if (d < 4.5) { o.flee = 2.4 - d * 0.2; o.wait = 0.75 + d * 0.06; o.fx = o.x - a.x; o.fz = o.z - a.z; } }
@@ -113,7 +122,7 @@ export class Stage {
     else if (a.attn > 0) { const y = Math.atan2(this.cam.position.x - a.x, this.cam.position.z - a.z) + 0.55; a.yaw += turn(a.yaw, y) * (1 - Math.exp(-dt * 3)); a.dip = 0; if (a.attn < 0.1) { a.mode = 'idle'; a.left = 0.6; } }
     else { a.left -= dt; if (a.left < 0) this.think(a); if (a.mode === 'walk') { dx = a.tx - a.x; dz = a.tz - a.z; const d = Math.hypot(dx, dz); if (d < 0.22) { a.left = 0; } else goal = Math.min(1, d * 1.6); } a.dip = a.mode === 'dip' ? 1 : 0; }
     if (goal) { const y = Math.atan2(dx, dz); a.yaw += turn(a.yaw, y) * (1 - Math.exp(-dt * (run ? 9 : 3.6))); goal *= Math.max(0.15, Math.cos(turn(a.yaw, y))); }
-    const base = { chicken: 0.62, duck: 0.45, goose: 0.62, penguin: 0.4, pigeon: 0.62 }[F.k] * Math.pow(s, 0.55); a.speed = lerp(a.speed, goal * base, 1 - Math.exp(-dt * 6)); a.x += Math.sin(a.yaw) * a.speed * dt; a.z += Math.cos(a.yaw) * a.speed * dt; a.walk = clamp(a.speed / base); a.run = run;
+    const base = { chicken: 0.62, duck: 0.45, goose: 0.62, penguin: 0.4, pigeon: 0.62, sparrow: 0.85 }[F.k] * Math.pow(s, 0.55); a.speed = lerp(a.speed, goal * base, 1 - Math.exp(-dt * 6)); a.x += Math.sin(a.yaw) * a.speed * dt; a.z += Math.cos(a.yaw) * a.speed * dt; a.walk = clamp(a.speed / base); a.run = run;
     // 서로 겹치지 않게 밀어낸다
     const ra = this.rad(a); for (const o of this.actors.values()) { if (o === a || o.taken) continue; const ex = a.x - o.x, ez = a.z - o.z, d = Math.hypot(ex, ez) || 0.01, m = ra + this.rad(o); if (d < m) { const k = Math.min(1, dt * 5) * (m - d) / d; a.x += ex * k; a.z += ez * k; if (a.mode === 'walk' && Math.random() < dt * 0.9) a.left = 0; } }
     const r = Math.hypot(a.x, a.z); if (r > ROAM + 0.5) { a.x *= (ROAM + 0.5) / r; a.z *= (ROAM + 0.5) / r; a.left = Math.min(a.left, 0.2); } if (!sw && pondAt(a.x, a.z) < 1.1) { this.dry(a, 1.12); a.left = Math.min(a.left, 0.3); }
@@ -134,12 +143,12 @@ export class Stage {
     const A = this.focus && this.actors.get(this.focus), T = this.ctl.target, k = 1 - Math.exp(-dt * 3.2); if (A && !A.taken) { const F = A.body.F, h = F.top * A.body.root.scale.x, off = this.cam.position.clone().sub(T), want = new THREE.Vector3(A.x, A.body.root.position.y + h * 0.55, A.z), d = Math.max(2.3, h * (this.cam.aspect < 0.8 ? 5.2 : 3.6)); T.lerp(want, k); off.setLength(lerp(off.length(), d, k)); if (off.y / off.length() > 0.36) off.y = lerp(off.y, off.length() * 0.3, k); this.cam.position.copy(T).add(off); }
     else if (this.home) { const h = this.homePose(); T.lerp(h.t, k); this.cam.position.lerp(h.p, k); if (this.cam.position.distanceTo(h.p) < 0.05) this.home = 0; }
     T.x = clamp(T.x, -6, 6); T.z = clamp(T.z, -6, 6); T.y = clamp(T.y, 0, 2); this.ctl.update(); const cp = this.cam.position, gy = Math.max(ground(cp.x, cp.z), -0.9) + 0.28; if (cp.y < gy) cp.y = gy;
-    this.renderer.render(this.scene, this.cam);
+    this.field.look(this.cam); this.renderer.render(this.scene, this.cam);
     // 느린 기기에서는 해상도를 낮춰 움직임을 지킨다
     if (!step && document.visibilityState === 'visible') { const now = performance.now(), ms = now - (this.last ?? now); this.last = now; if (ms < 400) this.avg = lerp(this.avg ?? 16, ms, 0.03); this.cnt = (this.cnt ?? 0) + 1; if (this.cnt > 150 && this.avg > 30 && this.ratio > 0.8) { this.ratio = Math.max(0.8, this.ratio * 0.8); this.cnt = 0; this.avg = 20; this.renderer.setPixelRatio(this.ratio); this.resize(); } }
   }
   homePose() { const w = this.cam.aspect, d = clamp(6 / (2 * Math.tan(0.2793) * w), 13, 20), t = new THREE.Vector3(0.1, 0.75, 0); return { t, p: t.clone().add(new THREE.Vector3(-0.1, w < 0.8 ? 0.42 : 0.27, 1).normalize().multiplyScalar(d)) }; }
   setPad(b, t = 0) { this.pad = { b, t }; this.resize(); }
   resize(first) { const { clientWidth: w, clientHeight: h } = this.el; if (!w || !h) return; this.renderer.setSize(w, h); this.cam.aspect = w / h; const o = (this.pad.b - this.pad.t) / 2; if (o) this.cam.setViewOffset(w, h, 0, o, w, h); else this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); if (first || !this.set) { this.set = true; const p = this.homePose(); this.ctl.target.copy(p.t); this.cam.position.copy(p.p); this.ctl.update(); } }
-  dispose() { this.renderer.setAnimationLoop(null); this.ro.disconnect(); for (const a of this.actors.values()) a.body.dispose(); this.ctl.dispose(); this.scene.traverse((o) => { o.geometry?.dispose?.(); }); dropModels(new Set()); this.renderer.dispose(); this.renderer.domElement.remove(); }
+  dispose() { this.renderer.setAnimationLoop(null); this.ro.disconnect(); for (const a of this.actors.values()) a.body.dispose(); this.ctl.dispose(); this.field.dispose(); this.scene.traverse((o) => { o.geometry?.dispose?.(); }); dropModels(new Set()); this.renderer.dispose(); this.renderer.domElement.remove(); }
 }

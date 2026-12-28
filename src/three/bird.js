@@ -39,14 +39,14 @@ export function sculptBird(look, stage = 'adult', q = 1) {
   solid.raw(mesh, mesh.P.map((p, i) => { const o = paint(p, mesh.N[i], info[i]); return o.bare > 0.5 ? o.bc : o.c.map((v) => v * (chick ? 0.92 : 0.8 + 0.12 * lum(o.c))); }), info.map((i) => skinOf(i.B)));
 
   // ── 눈 자리 ──
-  const er = hr * (chick ? 0.2 : { chicken: 0.18, duck: 0.155, goose: 0.15, penguin: 0.15, pigeon: 0.185, eagle: 0.17, gull: 0.16 }[k]) * (look.cm < 30 ? 1.1 : 1);
+  const er = hr * (chick ? 0.2 : { chicken: 0.18, duck: 0.155, goose: 0.15, penguin: 0.15, pigeon: 0.185, sparrow: 0.175, eagle: 0.17, gull: 0.16 }[k]) * (look.cm < 30 && k !== 'sparrow' ? 1.1 : 1);
   const ed = unit([0.84, 0.17, water ? 0.4 : 0.44]), ec = at([0, 0, 0]), et = B.ray(ec, ed, hr * 1.6), eye = add(ec, ed, et), en = B.n(...eye);
   const billBase = at([0, water ? -0.12 : -0.08, 0.82]);
 
   // ── 몸깃 ──
   const fluffy = chick || (look.fluffy && !chick), body = fluffy ? dow : con, dens = (q > 0.8 ? 1 : 1.28) * (chick ? 0.92 : 1);
   const nv = add(N2, N1, -1), nl = dot(nv, nv);
-  const gap = (p) => { const h = Math.hypot(p[0], p[1] - H[1], p[2] - H[2]) / hr, w = clamp(((p[1] - N1[1]) * nv[1] + (p[2] - N1[2]) * nv[2]) / nl), nd = Math.hypot(p[0], p[1] - N1[1] - nv[1] * w, p[2] - N1[2] - nv[2] * w) / 0.1, s = Math.min(ss(1.0, 2.6, h), 0.25 + 0.75 * ss(0.8, 2.0, nd)); return dens * lerp(pen && !chick ? 0.017 : 0.022, pen ? (chick ? 0.036 : 0.024) : 0.047, s) * (fluffy ? 0.86 : 1); };
+  const gap = (p) => { const h = Math.hypot(p[0], p[1] - H[1], p[2] - H[2]) / hr, w = clamp(((p[1] - N1[1]) * nv[1] + (p[2] - N1[2]) * nv[2]) / nl), nd = Math.hypot(p[0], p[1] - N1[1] - nv[1] * w, p[2] - N1[2] - nv[2] * w) / 0.1, s = Math.min(ss(1.0, 2.6, h), 0.25 + 0.75 * ss(0.8, 2.0, nd)); return dens * lerp(pen && !chick ? 0.017 : k === 'sparrow' && !chick ? 0.0165 : 0.022, pen ? (chick ? 0.036 : 0.024) : k === 'sparrow' ? 0.04 : 0.047, s) * (fluffy ? 0.86 : 1); };
   let id = 0;
   for (const p of B.scatter(mesh, gap)) {
     id++; const n = B.n(...p), I = B.at(p), g = gap(p) / dens, hd = I.W.head ?? 0;
@@ -123,7 +123,7 @@ export function sculptBird(look, stage = 'adult', q = 1) {
     } else if (look.fan && adult) for (let r = 0; r < 2; r++) for (let i = 0; i < 19; i++) { const a = lerp(-1.95, 1.95, i / 18), d = [Math.sin(a), Math.cos(a) * 0.94 + 0.12, -0.24 - r * 0.1]; tcard(d, [0, 0.25, 1], 0.6 - r * 0.03, 0.062, tc, E, { shift: [Math.sin(a) * 0.03, 0.04, -r * 0.02 - (i % 2) * 0.004], bend: -0.4 }); }
     else if (pen) for (let i = 0; i < 9; i++) { const x = (i / 8 - 0.5) * 2; tcard([x * 0.35, -0.42, -1], [0, 1, -0.4], (0.17 + 0.05 * (1 - Math.abs(x))) * m.tail, 0.02, hex(col.b).map((v) => v * 0.8), [0, 0, 0, 0], { shift: [x * 0.045, 0.02, 0] }); }
     else {
-      const n = fly ? 11 : 11, w = k === 'pigeon' ? 0.05 : 0.052, len = (k === 'pigeon' ? 0.36 : fly ? 0.3 : 0.24) * m.tail, sp = fly ? 0.55 : k === 'pigeon' ? 0.13 : 0.32;
+      const n = fly ? 11 : 11, w = k === 'pigeon' ? 0.05 : k === 'sparrow' ? 0.036 : 0.052, len = (k === 'pigeon' ? 0.36 : k === 'sparrow' ? 0.42 : fly ? 0.3 : 0.24) * m.tail, sp = fly ? 0.55 : k === 'pigeon' || k === 'sparrow' ? 0.13 : 0.32;
       for (let i = 0; i < n; i++) { const x = ((i + 0.5) / n - 0.5) * 2, r = 1 - Math.abs(x), e = tip ? [...tip, PAT.tip] : E; const d = add(dirT(water ? 0.12 : 0), [1, 0, 0], x * sp); tcard(d, add(up, [1, 0, 0], x * 0.25), len * (0.9 + 0.12 * r), w, tc, k === 'pigeon' && tip ? [...tip, PAT.tip] : e, { shift: [x * 0.05, r * 0.018, 0], bend: 0.2 }); }
       if (look.pin && adult) for (const s of [-1, 1]) tcard(dirT(0.2, s * 0.03), up, 0.62, 0.017, [28, 27, 28], [0, 0, 0, 0], { shift: [s * 0.012, 0.03, 0], bend: -0.2 });
       if (look.curl && adult) for (const s of [-1, 0, 1]) solid.add(limb([0, 1, 2, 3, 4, 5, 6].map((i) => { const a = i * 0.75, r = 0.055; return add([s * 0.03, tb[1] + 0.05 + r - Math.cos(a) * r, tb[2] - 0.02 - Math.sin(a) * r + i * 0.004], [0, 0, 0]); }), (t) => 0.014 * (1 - t * 0.6), 14, 6), hex(col.ve ?? col.t ?? col.b).map((v) => v * 0.92), 'tail');
@@ -132,7 +132,7 @@ export function sculptBird(look, stage = 'adult', q = 1) {
   }
 
   // ── 부리 ──
-  const bs = hr, bl = m.bill, bc = hex(chick ? (pen ? '#33302f' : k === 'pigeon' ? '#8b7a78' : hen ? '#d9a95c' : k === 'duck' ? '#a58446' : '#4a4642') : look.bill ?? { chicken: look.leg, duck: '#e0962c', goose: '#e0862c', penguin: '#1c1b1f', pigeon: '#4a4248' }[k]), bt = look.billTip && !chick ? hex(look.billTip) : null;
+  const bs = hr, bl = m.bill, bc = hex(chick ? (pen ? '#33302f' : k === 'pigeon' ? '#8b7a78' : k === 'sparrow' ? '#d9b24a' : hen ? '#d9a95c' : k === 'duck' ? '#a58446' : '#4a4642') : look.bill ?? { chicken: look.leg, duck: '#e0962c', goose: '#e0862c', penguin: '#1c1b1f', pigeon: '#4a4248', sparrow: '#24221f' }[k]), bt = look.billTip && !chick ? hex(look.billTip) : null;
   const tipc = (v, _, t) => { let c = mix(bc, bc.map((q2) => q2 * 0.82), t); if (bt && t > (look.sub === 'spotbill' ? 0.74 : 0.8)) c = bt; else if (hen || k === 'goose') c = mix(c, [226, 208, 178], ss(0.72, 1, t) * 0.5); return c.map((q2) => q2 * (0.95 + 0.08 * vnoise(t * 30, v.x * 9))); };
   const mount = { at: at([0, 0, 0]), s: bs }, J = { at: at([0, 0, 0]), s: bs };
   const U = {
@@ -141,6 +141,7 @@ export function sculptBird(look, stage = 'adult', q = 1) {
     goose: [[0, 0.02, 0.58, 0.44, 0.46], [0.4, -0.1, 0.58 + 0.52 * bl, 0.33, 0.29], [0.8, -0.27, 0.58 + 1.06 * bl, 0.22, 0.12], [1, -0.34, 0.58 + 1.24 * bl, 0.07, 0.04]],
     penguin: [[0, -0.02, 0.7, 0.2, 0.25], [0.4, -0.03, 0.7 + 0.5 * bl, 0.13, 0.16], [0.8, -0.08, 0.7 + 1.0 * bl, 0.07, 0.09], [1, -0.17, 0.7 + 1.2 * bl, 0.01, 0.01]],
     pigeon: [[0, -0.02, 0.76, 0.16, 0.15], [0.45, -0.05, 0.76 + 0.34 * bl, 0.09, 0.085], [0.8, -0.07, 0.76 + 0.6 * bl, 0.075, 0.075], [1, -0.17, 0.76 + 0.74 * bl, 0.01, 0.01]],
+    sparrow: [[0, -0.02, 0.72, 0.25, 0.27], [0.5, -0.05, 0.72 + 0.36 * bl, 0.15, 0.17], [1, -0.13, 0.72 + 0.72 * bl, 0.012, 0.012]],
     eagle: [[0, 0.06, 0.62, 0.3, 0.34], [0.4, 0.05, 1.0, 0.23, 0.29], [0.75, -0.14, 1.32, 0.12, 0.16], [1, -0.5, 1.34, 0.01, 0.01]],
     gull: [[0, 0, 0.7, 0.18, 0.2], [0.5, -0.02, 1.2, 0.1, 0.15], [0.82, -0.08, 1.55, 0.07, 0.11], [1, -0.27, 1.66, 0.01, 0.01]],
   }[k];
@@ -153,7 +154,7 @@ export function sculptBird(look, stage = 'adult', q = 1) {
   if (k === 'eagle') solid.add(ball(12, 8), [226, 184, 60], 'head', { at: at([0, 0.12, 0.74]), s: [hr * 0.27, hr * 0.27, hr * 0.2] });
 
   // ── 눈 ──
-  const iris = hex(chick ? '#17130f' : look.eye ?? { chicken: '#c9702a', duck: '#3a2418', goose: '#3a2416', penguin: '#4a2a1c', pigeon: '#d9682a' }[k]), pr = lum(iris) > 0.33 ? 0.55 : 0.72;
+  const iris = hex(chick ? '#17130f' : look.eye ?? { chicken: '#c9702a', duck: '#3a2418', goose: '#3a2416', penguin: '#4a2a1c', pigeon: '#d9682a', sparrow: '#2c1c12' }[k]), pr = lum(iris) > 0.33 ? 0.55 : 0.72;
   const ringc = look.ring && !chick ? hex(look.ring) : hen && !chick ? hex(look.bare ?? look.combCol ?? '#a8231e') : null, headc = paint(eye, en, B.at(eye)).c;
   for (const s of [-1, 1]) {
     const nn = [en[0] * s, en[1], en[2]], c0 = [eye[0] * s, eye[1], eye[2]], pos = add(c0, nn, -er * 0.24), rot = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...nn)), o = { at: pos, s: er, rot };
@@ -193,7 +194,7 @@ export function sculptBird(look, stage = 'adult', q = 1) {
   if (look.patch && k === 'pigeon' && adult) for (const s of [-1, 1]) for (let i = 0; i < 22; i++) con.lay({ p: P(0.13 * L - hash(i, 1) * 0.13, 0.12 - hash(i, 2) * 0.12, s * (R * 0.98 + 0.035)), n: [s, 0.2, 0], d: unit(ax.map((v) => -v)), len: 0.08, wd: 0.035, up: 0.05, color: jit(hex(look.patch), i), skin: [[BI[s < 0 ? 'wl' : 'wr'], 1]] });
 
   // ── 다리와 발 ──
-  const lc = hex(chick && !hen ? (pen ? '#3a3634' : k === 'pigeon' ? '#c58c86' : '#8a7446') : chick ? '#d8a860' : look.leg ?? { pigeon: '#c8505a' }[k] ?? '#e08a2a'), fs = { chicken: 1, duck: 0.92, goose: 1.02, penguin: 0.95, pigeon: 0.72, eagle: 1, gull: 0.7 }[k] * (chick ? 0.72 : 1) * lerp(1, m.leg / 0.36, hen ? 0.4 : 0), lr = (hen ? 0.026 : k === 'goose' ? 0.026 : k === 'pigeon' ? 0.017 : k === 'eagle' ? 0.028 : 0.021) * (chick ? 0.85 : 1), claw = [44, 38, 34];
+  const lc = hex(chick && !hen ? (pen ? '#3a3634' : k === 'pigeon' || k === 'sparrow' ? '#c58c86' : '#8a7446') : chick ? '#d8a860' : look.leg ?? { pigeon: '#c8505a', sparrow: '#b98472' }[k] ?? '#e08a2a'), fs = { chicken: 1, duck: 0.92, goose: 1.02, penguin: 0.95, pigeon: 0.72, sparrow: 0.78, eagle: 1, gull: 0.7 }[k] * (chick ? 0.72 : 1) * lerp(1, m.leg / 0.36, hen ? 0.4 : 0), lr = (hen ? 0.026 : k === 'goose' ? 0.026 : k === 'pigeon' || k === 'sparrow' ? 0.017 : k === 'eagle' ? 0.028 : 0.021) * (chick ? 0.85 : 1), claw = [44, 38, 34];
   const footAt = [-1, 1].map((s) => (fly ? P(-0.16 * L, -R * 0.95, s * R * 0.45) : [s * tx, 0.022, foot]));
   for (const s of [-1, 1]) {
     const o = footAt[s < 0 ? 0 : 1], bn = s < 0 ? 'll' : 'lr', fb = s < 0 ? 'fl' : 'fr', web = water || pen || k === 'gull', scale = (v, a, t) => lc.map((q2) => q2 * (0.88 + 0.16 * Math.pow(Math.abs(Math.sin(t * 34)), 0.5)));
@@ -248,8 +249,10 @@ export class Bird {
     b.jaw.rotation.x = s.call > 0 ? 0.34 * Math.abs(Math.sin(t * 17)) : 0; b.tail.rotation.y = Math.sin(t * 9 + sd) * 0.12 * ss(0.96, 1, Math.sin(t * 0.7 + sd)); b.tail.rotation.x = -pk * 0.1;
     const fl = Math.max(s.flap, s.air), w = fl * (0.75 + 0.6 * Math.sin(t * 27)), lift = pen ? 0.07 + walk * 0.14 + 0.04 * br + swim * 0.3 : 0.0;
     for (const [n, q] of [['wl', -1], ['wr', 1]]) { b[n].rotation.z = q * (w * (pen ? 0.9 : 1.15) + lift); b[n].rotation.y = -q * w * 0.35; b[n].rotation.x = pen ? walk * 0.12 * Math.sin(g) : 0; }
+    // 참새는 걷지 않고 두 발을 모아 콩콩 뛴다
+    const hopper = k === 'sparrow'; if (hopper) b.body.position.y += Math.abs(Math.sin(g)) * 0.2 * walk;
     const st = Math.sin(g) * walk * (pen ? 0.1 : 0.62), kick = s.air * Math.sin(t * 15) * 0.7;
-    const keep = -b.body.rotation.x * (1 - swim), pad = swim * Math.sin(t * 7 + sd) * 0.4; b.ll.rotation.x = keep + st + kick + pad; b.lr.rotation.x = keep - st - kick - pad; b.ll.rotation.z = b.lr.rotation.z = -b.body.rotation.z;
+    const keep = -b.body.rotation.x * (1 - swim), pad = swim * Math.sin(t * 7 + sd) * 0.4; b.ll.rotation.x = keep + st + kick + pad; b.lr.rotation.x = keep - (hopper ? -st : st) - kick - pad; b.ll.rotation.z = b.lr.rotation.z = -b.body.rotation.z;
     b.fl.rotation.x = -st + Math.max(0, Math.cos(g)) * walk * 0.6 + s.air * 0.8; b.fr.rotation.x = st + Math.max(0, -Math.cos(g)) * walk * 0.6 + s.air * 0.8;
     if (pen) { b.fl.position.y = b.fl.userData.y ??= b.fl.position.y; b.fr.position.y = b.fr.userData.y ??= b.fr.position.y; b.fl.position.y += Math.max(0, Math.cos(g)) * 0.05 * walk; b.fr.position.y += Math.max(0, -Math.cos(g)) * 0.05 * walk; }
     s.blink -= dt; if (s.blink < 0) s.blink = 1.8 + Math.random() * 4; const sh = s.blink < 0.12 ? 1 : 0.001; b.lidl.scale.setScalar(sh); b.lidr.scale.setScalar(sh);
