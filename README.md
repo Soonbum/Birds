@@ -25,7 +25,7 @@
 
 [최신 릴리스](https://github.com/Soonbum/Birds/releases/latest)에서 `birds.apk`를 내려받아 태블릿으로 옮겨 설치합니다. 안드로이드 7 이상, WebView 90 이상에서 돌아가고 인터넷 권한을 쓰지 않습니다.
 
-새 APK가 필요하면 [Actions의 안드로이드 APK](https://github.com/Soonbum/Birds/actions/workflows/android.yml)에서 `Run workflow`를 누릅니다. 점검을 통과하면 릴리스에 올라옵니다.
+앱 코드를 `main`에 올리면 APK도 저절로 빌드되고, 점검을 통과하면 새 버전으로 릴리스에 올라옵니다. 설명서나 테스트만 바뀌면 만들지 않습니다. 직접 만들려면 [Actions의 안드로이드 APK](https://github.com/Soonbum/Birds/actions/workflows/android.yml)에서 `Run workflow`를 누릅니다.
 
 APK는 빌드할 때마다 임시 키로 서명되어, 새 버전을 깔려면 옛 앱을 지워야 하고 이때 키우던 새도 지워집니다. 덮어 설치하려면 서명 키를 하나 만들어 저장소 Settings → Secrets and variables → Actions에 등록합니다.
 
