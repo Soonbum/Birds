@@ -21,6 +21,21 @@
 
 마당은 브라우저에 저장되어 다시 열어도 그대로입니다. 횟수와 최대 수는 `src/sim/flock.js`에서 바꿉니다.
 
+## 안드로이드 앱 (인터넷 없이)
+
+[안드로이드 APK 실행 목록](https://github.com/Soonbum/Birds/actions/workflows/android.yml)에서 맨 위의 성공한 실행을 열고, 아래쪽 Artifacts의 `birds-apk`를 내려받아 압축을 풉니다 (GitHub 로그인 필요). 나온 `birds.apk`를 태블릿으로 옮겨 설치합니다. 안드로이드 7 이상, WebView 90 이상에서 돌아가고 인터넷 권한을 쓰지 않습니다.
+
+새 APK가 필요하면 같은 화면에서 `Run workflow`를 누릅니다.
+
+APK는 빌드할 때마다 임시 키로 서명되어, 새 버전을 깔려면 옛 앱을 지워야 하고 이때 키우던 새도 지워집니다. 덮어 설치하려면 서명 키를 하나 만들어 저장소 Settings → Secrets and variables → Actions에 등록합니다.
+
+```bash
+keytool -genkeypair -keystore birds.jks -alias birds -keyalg RSA -validity 10000
+base64 -w0 birds.jks   # 이 값을 ANDROID_KEYSTORE_B64 로, 비밀번호를 ANDROID_KEYSTORE_PASSWORD 로 등록
+```
+
+키 파일과 비밀번호는 저장소에 올리지 말고 따로 보관합니다.
+
 ## 만든 방식
 
 | 부분 | 파일 | 내용 |
