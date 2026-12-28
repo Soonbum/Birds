@@ -1,8 +1,14 @@
 name: 안드로이드 APK
 
-# Actions 화면에서 직접 실행한다. 결과 APK는 실행 화면 아래 Artifacts 에 올라온다.
+# Actions 화면에서 직접 실행하면 점검을 통과한 APK를 릴리스에 올린다.
+# android/ 가 바뀌어 저절로 돌 때는 Artifacts 에만 남긴다.
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: 릴리스에 올리기
+        type: boolean
+        default: true
   push:
     branches: [main]
     paths: ['android/**', '.github/workflows/android.yml']
@@ -48,3 +54,29 @@ jobs:
         with:
           name: birds-try
           path: android/try/
+
+  release:
+    needs: apk
+    if: github.event_name == 'workflow_dispatch' && inputs.release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: birds-apk
+      - name: 릴리스 만들기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v1.${{ github.run_number }}
+          SIGNED: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
+        run: |
+          {
+            echo "안드로이드 태블릿과 휴대폰에서 인터넷 없이 실행하는 새 마당입니다."
+            echo
+            echo "아래 \`birds.apk\`를 기기로 옮겨 눌러 설치합니다. 안드로이드 7 이상, Android System WebView 90 이상이 필요하고 인터넷 권한은 쓰지 않습니다."
+            if [ "$SIGNED" != true ]; then echo; echo "이 파일은 임시 키로 서명했습니다. 이미 설치한 앱이 있으면 지우고 설치해야 하며, 이때 키우던 새도 지워집니다."; fi
+            echo; echo "SHA-256: \`$(sha256sum birds.apk | cut -d' ' -f1)\`"
+          } > notes.md
+          gh release create "$TAG" birds.apk --target "$GITHUB_SHA" --title "새 마당 ${TAG#v}" --notes-file notes.md --latest

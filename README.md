@@ -23,9 +23,9 @@
 
 ## 안드로이드 앱 (인터넷 없이)
 
-[안드로이드 APK 실행 목록](https://github.com/Soonbum/Birds/actions/workflows/android.yml)에서 맨 위의 성공한 실행을 열고, 아래쪽 Artifacts의 `birds-apk`를 내려받아 압축을 풉니다 (GitHub 로그인 필요). 나온 `birds.apk`를 태블릿으로 옮겨 설치합니다. 안드로이드 7 이상, WebView 90 이상에서 돌아가고 인터넷 권한을 쓰지 않습니다.
+[최신 릴리스](https://github.com/Soonbum/Birds/releases/latest)에서 `birds.apk`를 내려받아 태블릿으로 옮겨 설치합니다. 안드로이드 7 이상, WebView 90 이상에서 돌아가고 인터넷 권한을 쓰지 않습니다.
 
-새 APK가 필요하면 같은 화면에서 `Run workflow`를 누릅니다.
+새 APK가 필요하면 [Actions의 안드로이드 APK](https://github.com/Soonbum/Birds/actions/workflows/android.yml)에서 `Run workflow`를 누릅니다. 점검을 통과하면 릴리스에 올라옵니다.
 
 APK는 빌드할 때마다 임시 키로 서명되어, 새 버전을 깔려면 옛 앱을 지워야 하고 이때 키우던 새도 지워집니다. 덮어 설치하려면 서명 키를 하나 만들어 저장소 Settings → Secrets and variables → Actions에 등록합니다.
 
